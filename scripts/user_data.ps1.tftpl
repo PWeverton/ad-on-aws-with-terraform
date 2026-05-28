@@ -1,0 +1,24 @@
+<powershell>
+$ErrorActionPreference = "Stop"
+Start-Transcript -Path "C:\Windows\Temp\user-data.log" -Append
+
+try {
+    New-Item -ItemType Directory -Path "C:\Scripts" -Force | Out-Null
+
+    Read-S3Object -BucketName "${bucket_name}" -Key "scripts/bootstrap.ps1"      -File "C:\Scripts\bootstrap.ps1"      -Region "${region}"
+    Read-S3Object -BucketName "${bucket_name}" -Key "scripts/post-promotion.ps1" -File "C:\Scripts\post-promotion.ps1" -Region "${region}"
+
+    & "C:\Scripts\bootstrap.ps1" `
+        -DomainName            "${domain_name}" `
+        -Region                "${region}" `
+        -DsrmParameterName     "${dsrm_param_name}" `
+        -TestUserParameterName "${testuser_param_name}"
+}
+catch {
+    Write-Error $_
+    throw
+}
+finally {
+    Stop-Transcript
+}
+</powershell>
